@@ -20,7 +20,7 @@ cwrun --rm -it --xorg --pulse --device /dev/dri -- alpine:latest
 
 # Usage
 ```
-usage: cwrun [OPTIONS] [--] [IMAGE] [IMAGE_OPTIONS]
+usage: ./zig-out/bin/cwrun [OPTIONS] [--] [IMAGE] [IMAGE_OPTIONS]
 
 OPTIONS:
   --help            shows this message and exits
@@ -33,5 +33,5 @@ OPTIONS:
   any other unhandled options are passed through
 
 ENVIRON:
-  RUN  defaults to podman
+  RUN  defaults to "podman run"
 ```

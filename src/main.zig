@@ -111,8 +111,11 @@ pub fn main(init: std.process.Init) !u8 {
 
     const progname = args_it.next() orelse "cwrun";
 
-    try args.append(init.environ_map.get("RUN") orelse "podman");
-    try args.append("run");
+    {
+        var it = root.StringIterator.init(a, init.environ_map.get("RUN") orelse "podman run");
+        defer it.deinit();
+        while (try it.next()) |arg| try args.append(try arena.allocator().dupe(u8, arg));
+    }
 
     while (args_it.next()) |item| {
         const Flags = enum {
@@ -196,7 +199,7 @@ pub fn main(init: std.process.Init) !u8 {
                     \\  any other unhandled options are passed through
                     \\
                     \\ENVIRON:
-                    \\  RUN  defaults to podman
+                    \\  RUN  defaults to "podman run"
                     \\
                 ,
                     .{progname},
