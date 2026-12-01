@@ -20,7 +20,7 @@ cwrun --rm -it --xorg --pulse --device /dev/dri -- alpine:latest
 
 # Usage
 ```
-usage: ./zig-out/bin/cwrun [OPTIONS] [--] [IMAGE] [IMAGE_OPTIONS]
+usage: cwrun [OPTIONS] [--] [IMAGE] [IMAGE_OPTIONS]
 
 OPTIONS:
   --help            shows this message and exits
