@@ -5,8 +5,8 @@
 ```sh
 git clone https://github.com/sloweax/cwrun
 cd cwrun
-zig build -Doptimize=safe
-[copy ./zig-out/bin/cwrun to somewhere in PATH]
+zig build
+# [copy ./zig-out/bin/cwrun to somewhere in PATH]
 ```
 
 # Example
