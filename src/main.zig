@@ -129,6 +129,7 @@ pub fn main(init: std.process.Init) !u8 {
 
         const Options = enum {
             @"--home",
+            @"--evdev",
         };
 
         const flags = std.StaticStringMap(Flags).initEnum();
@@ -190,6 +191,7 @@ pub fn main(init: std.process.Init) !u8 {
                     \\
                     \\OPTIONS:
                     \\  --help            shows this message and exits
+                    \\  --evdev name      add input device by its name. (get available names at /proc/bus/input/devices)
                     \\  --home src[:dst]  sets HOME environment and mounts src to dst. dst defaults to /root
                     \\  --pulse           sets pulseaudio configuration
                     \\  --ssh-agent       sets ssh agent configuration
@@ -241,6 +243,84 @@ pub fn main(init: std.process.Init) !u8 {
 
                     try environ.add("HOME", dst, &args);
                     try volumes.add(.{ .src = src, .dst = dst, .opt = .rw }, &args);
+                },
+                .@"--evdev" => {
+                    var file = try std.Io.Dir.openFileAbsolute(io, "/proc/bus/input/devices", .{ .mode = .read_only });
+                    defer file.close(io);
+
+                    var buf: [4096]u8 = undefined;
+                    var r = file.reader(io, &buf);
+
+                    var allocating = std.Io.Writer.Allocating.init(a);
+                    defer allocating.deinit();
+
+                    while (true) {
+                        r.interface.fillMore() catch |err| switch (err) {
+                            error.EndOfStream => break,
+                            else => return err,
+                        };
+                        try r.interface.streamExact(&allocating.writer, r.interface.bufferedLen());
+                    }
+
+                    const data = try allocating.toOwnedSlice();
+                    defer a.free(data);
+
+                    var it = std.mem.tokenizeSequence(u8, data, "\n\n");
+                    while (it.next()) |device| {
+                        const name = blk: {
+                            var dev_it = std.mem.splitScalar(u8, device, '\n');
+                            while (dev_it.next()) |line| {
+                                if (std.mem.startsWith(u8, line, "N: Name=")) break :blk std.mem.trim(u8, line[8..], "\"");
+                            }
+                            continue;
+                        };
+
+                        const handlers = blk: {
+                            var dev_it = std.mem.splitScalar(u8, device, '\n');
+                            while (dev_it.next()) |line| {
+                                if (std.mem.startsWith(u8, line, "H: Handlers=")) break :blk line[12..];
+                            }
+                            continue;
+                        };
+
+                        if (!std.mem.eql(u8, name, value)) continue;
+
+                        var handlers_it = std.mem.tokenizeScalar(u8, handlers, ' ');
+                        while (handlers_it.next()) |handler| {
+                            const path = try arena.allocator().print("/dev/input/{s}", .{handler});
+                            try volumes.add(.{ .src = path, .dst = path, .opt = .rw }, &args);
+                        }
+                    }
+
+                    // while (try r.interface.takeDelimiter('\n')) |line| {
+                    //     std.log.debug("{s}", .{line});
+                    // }
+
+                    // var dir = try std.Io.Dir.openDirAbsolute(io, "/dev/input", .{ .iterate = true });
+                    // defer dir.close(io);
+
+                    // var it = dir.iterate();
+                    // while (try it.next(io)) |entry| {
+                    //     if (!std.mem.startsWith(u8, entry.name, "event")) continue;
+
+                    //     const path = try a.dupeSentinel(u8, entry.name, 0);
+                    //     defer a.free(path);
+
+                    //     const fd = c.openat(dir.handle, path, c.O_RDONLY);
+                    //     if (fd == -1) continue;
+                    //     defer _ = c.close(fd);
+
+                    //     var buf: [256]u8 = undefined;
+                    //     const c_ptr = @as([*c]u8, &buf);
+                    //     buf[buf.len - 1] = 0;
+                    //     if (c.ioctl(fd, c.EVIOCGNAME(buf.len), c_ptr) == -1) continue;
+                    //     const name = std.mem.span(c_ptr);
+
+                    //     if (!std.mem.eql(u8, value, name)) continue;
+
+                    //     const tmp = try arena.allocator().print("/dev/input/{s}", .{entry.name});
+                    //     try volumes.add(.{ .src = tmp, .dst = tmp, .opt = .rw }, &args);
+                    // }
                 },
             }
         } else {
