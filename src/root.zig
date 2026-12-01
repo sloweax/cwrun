@@ -53,6 +53,7 @@ pub const StringIterator = struct {
         self.arr.clearRetainingCapacity();
 
         var quote: ?u8 = null;
+        var empty = false;
 
         while (self.i < self.s.len) : (self.i += 1) {
             const c = self.s[self.i];
@@ -60,7 +61,7 @@ pub const StringIterator = struct {
                 ' ', '\t'...'\r' => {
                     if (quote != null) {
                         try self.arr.append(self.a, c);
-                    } else if (self.arr.items.len != 0) {
+                    } else if (empty or self.arr.items.len != 0) {
                         self.i += 1;
                         return self.arr.items;
                     }
@@ -79,10 +80,11 @@ pub const StringIterator = struct {
                 '"', '\'' => {
                     if (quote) |q| {
                         if (c == q) {
-                            self.i += 1;
-                            return self.arr.items;
+                            quote = null;
+                            empty = true;
+                        } else {
+                            try self.arr.append(self.a, c);
                         }
-                        try self.arr.append(self.a, c);
                     } else {
                         quote = c;
                     }
@@ -94,7 +96,7 @@ pub const StringIterator = struct {
         }
 
         if (quote != null) return StringIteratorError.MissingQuote;
-        if (self.arr.items.len == 0) return null;
+        if (self.arr.items.len == 0 and !empty) return null;
         return self.arr.items;
     }
 };
@@ -132,6 +134,7 @@ test StringIterator {
         \\  'a " b  c'
         \\  'a  b  c'
         \\  "a  b  c"
+        \\  "a ' b  c"'a " b  c'
     );
     try expectEqualOptStrings("a ' b  c", try it.next());
     try expectEqualOptStrings("a", try it.next());
@@ -140,11 +143,16 @@ test StringIterator {
     try expectEqualOptStrings("a \" b  c", try it.next());
     try expectEqualOptStrings("a  b  c", try it.next());
     try expectEqualOptStrings("a  b  c", try it.next());
+    try expectEqualOptStrings("a ' b  ca \" b  c", try it.next());
     try expectEqualOptStrings(null, try it.next());
 
     it.set("'' \"\"");
     try expectEqualOptStrings("", try it.next());
     try expectEqualOptStrings("", try it.next());
+    try expectEqualOptStrings(null, try it.next());
+
+    it.set("'abc'd'e''fg'");
+    try expectEqualOptStrings("abcdefg", try it.next());
     try expectEqualOptStrings(null, try it.next());
 }
 
