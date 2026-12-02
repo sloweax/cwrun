@@ -24,6 +24,7 @@ usage: cwrun [OPTIONS] [--] [IMAGE] [IMAGE_OPTIONS]
 
 OPTIONS:
   --help            shows this message and exits
+  --evdev name      add input device by its name. (get available names at /proc/bus/input/devices)
   --home src[:dst]  sets HOME environment and mounts src to dst. dst defaults to /root
   --pulse           sets pulseaudio configuration
   --ssh-agent       sets ssh agent configuration
