@@ -141,7 +141,7 @@ pub fn main(init: std.process.Init) !u8 {
                 std.Io.Dir.accessAbsolute(io, path, .{ .read = true }) catch continue;
 
                 try environ.add("SSH_AUTH_SOCK", path, &args);
-                try volumes.add(.{ .src = path, .dst = path, .opt = .rw }, &args);
+                try volumes.add(.{ .src = path, .dst = path, .opt = .ro }, &args);
             },
             .@"--wayland" => {
                 const path = try arena.allocator().print(
@@ -155,7 +155,7 @@ pub fn main(init: std.process.Init) !u8 {
 
                 try environ.add("XDG_RUNTIME_DIR", init.environ_map.get("XDG_RUNTIME_DIR").?, &args);
                 try environ.add("WAYLAND_DISPLAY", init.environ_map.get("WAYLAND_DISPLAY").?, &args);
-                try volumes.add(.{ .src = path, .dst = path, .opt = .rw }, &args);
+                try volumes.add(.{ .src = path, .dst = path, .opt = .ro }, &args);
             },
             .@"--xorg" => {
                 var split = std.mem.splitAny(u8, init.environ_map.get("DISPLAY") orelse continue, ":");
@@ -168,7 +168,7 @@ pub fn main(init: std.process.Init) !u8 {
                 std.Io.Dir.accessAbsolute(io, path, .{ .read = true }) catch continue;
 
                 try environ.add("DISPLAY", init.environ_map.get("DISPLAY").?, &args);
-                try volumes.add(.{ .src = path, .dst = path, .opt = .rw }, &args);
+                try volumes.add(.{ .src = path, .dst = path, .opt = .ro }, &args);
             },
             .@"--pulse" => {
                 const path = blk: {
@@ -183,7 +183,7 @@ pub fn main(init: std.process.Init) !u8 {
                 std.Io.Dir.accessAbsolute(io, path, .{ .read = true }) catch continue;
 
                 try environ.add("PULSE_RUNTIME_PATH", path, &args);
-                try volumes.add(.{ .src = path, .dst = path, .opt = .rw }, &args);
+                try volumes.add(.{ .src = path, .dst = path, .opt = .ro }, &args);
             },
             .@"--help" => {
                 try stdout.interface.print(
