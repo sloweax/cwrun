@@ -1,5 +1,28 @@
 const std = @import("std");
 
+pub const Device = struct {
+    src: []const u8,
+    dst: []const u8,
+    r: bool,
+    w: bool,
+    m: bool,
+
+    pub fn format(self: *const Device, w: *std.Io.Writer) !void {
+        try w.print("{s}:{s}:{s}{s}{s}", .{
+            self.src,
+            self.dst,
+            if (self.r) "r" else "",
+            if (self.w) "w" else "",
+            if (self.m) "m" else "",
+        });
+    }
+
+    pub fn eql(a: Device, b: Device) bool {
+        return a.r == b.r and a.w == b.w and a.m == b.m and
+            std.mem.eql(u8, a.src, b.src) and std.mem.eql(u8, a.dst, b.dst);
+    }
+};
+
 pub const Volume = struct {
     src: []const u8,
     dst: []const u8,

@@ -3,6 +3,34 @@ const Io = std.Io;
 
 const root = @import("cwrun");
 
+pub const Devices = struct {
+    a: std.mem.Allocator,
+    items: std.ArrayList(root.Device),
+
+    pub fn init(a: std.mem.Allocator) !Devices {
+        return .{
+            .a = a,
+            .items = .empty,
+        };
+    }
+
+    pub fn deinit(self: *Devices) void {
+        self.items.deinit(self.a);
+    }
+
+    fn addCheck(self: *Devices, v: root.Device) !bool {
+        for (self.items.items) |item| {
+            if (v.eql(item)) return false;
+        }
+        try self.items.append(self.a, v);
+        return true;
+    }
+
+    pub fn add(self: *Devices, v: root.Device, args: *List) !void {
+        if (try self.addCheck(v)) try args.appendPrint("--device={f}", .{v});
+    }
+};
+
 pub const Volumes = struct {
     a: std.mem.Allocator,
     items: std.ArrayList(root.Volume),
@@ -105,6 +133,9 @@ pub fn main(init: std.process.Init) !u8 {
 
     var volumes = try Volumes.init(a);
     defer volumes.deinit();
+
+    var devices = try Devices.init(a);
+    defer devices.deinit();
 
     var args = List.init(a);
     defer args.deinit();
@@ -288,7 +319,9 @@ pub fn main(init: std.process.Init) !u8 {
                         var handlers_it = std.mem.tokenizeScalar(u8, handlers, ' ');
                         while (handlers_it.next()) |handler| {
                             const path = try arena.allocator().print("/dev/input/{s}", .{handler});
-                            try volumes.add(.{ .src = path, .dst = path, .opt = .rw }, &args);
+                            std.Io.Dir.accessAbsolute(io, path, .{ .read = true }) catch continue;
+
+                            try devices.add(.{ .src = path, .dst = path, .r = true, .w = true, .m = true }, &args);
                         }
                     }
 
